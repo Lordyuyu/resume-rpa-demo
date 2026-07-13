@@ -1,0 +1,262 @@
+# 影刀 AI 自动录制指令
+
+请帮我创建一个完整的 RPA 自动化流程。以下是详细需求：
+
+---
+
+## 项目信息
+
+- 项目目录：`E:\project\resume-rpa-demo`
+- 目标网页：`http://localhost:8080/recruitment_platform.html`（本地 HTTP 服务器，启动命令：`python -m http.server 8080`，在项目目录下运行）
+- 指令文件：`E:\project\resume-rpa-demo\rpa_instructions.json`（Agent 写好指令，RPA 读取并执行）
+- 反馈文件：`E:\project\resume-rpa-demo\rpa_feedback.json`（RPA 遇到错误时写入，Agent 读取并给出修复方案）
+- 截图目录：`E:\project\resume-rpa-demo\screenshots\`
+
+---
+
+## 全局变量（请先创建）
+
+| 变量名 | 初始值 | 说明 |
+|--------|--------|------|
+| `project_dir` | `E:\project\resume-rpa-demo` | 项目根目录 |
+| `last_decision_id` | （空字符串） | 上一次处理的指令ID，用于判断是否有新指令 |
+| `poll_interval` | `3` | 轮询间隔（秒） |
+| `max_wait` | `120` | 最大等待时间（秒） |
+| `current_candidate` | （空） | 当前正在处理的候选人姓名 |
+| `current_field` | （空） | 当前正在填写的字段名 |
+| `current_selector` | （空） | 当前使用的 CSS 选择器 |
+| `current_value` | （空） | 当前要填入的值 |
+| `screenshot_path` | （空） | 截图保存路径 |
+
+---
+
+## 流程详细说明
+
+### 第一部分：初始化
+
+1. 设置所有全局变量
+2. 如果 `screenshots` 目录不存在，创建它
+3. 打开 Chrome 或 Edge 浏览器，导航到 `http://localhost:8080/recruitment_platform.html`
+4. 等待 3 秒，确认页面标题包含"招聘管理平台 v2.1"
+5. ⚠ 如果页面加载失败，请确认已在项目目录下运行 `python -m http.server 8080`
+
+---
+
+### 第二部分：主循环（无限循环，直到手动停止）
+
+#### 步骤 1：读取 Agent 指令
+
+1. 读取文件 `{project_dir}\rpa_instructions.json`
+2. JSON 解析，结果存入变量 `instruction`
+3. 提取 `instruction.decision.decision_id`，与 `last_decision_id` 比较
+4. 如果相同 → 说明没有新指令 → 等待 3 秒 → 回到步骤 1
+5. 如果不同 → 更新 `last_decision_id` → 继续步骤 2
+
+#### 步骤 2：判断指令类型
+
+提取 `instruction.decision.decision_type`：
+
+- 如果是 `form_fill` → 执行"表单录入流程"（步骤 3）
+- 如果是 `rpa_fix` → 执行"异常修复流程"（步骤 4）
+- 其他类型 → 回到步骤 1
+
+#### 步骤 3：表单录入流程
+
+提取 `instruction.decision.candidates_to_fill` 数组，对其中每个候选人执行：
+
+**3.1 清空表单**
+- 点击按钮 `#btn_clear`（CSS 选择器定位）
+- 等待 0.5 秒
+
+**3.2 填写每个字段**
+
+遍历当前候选人的 `fill_plan` 数组，对每条指令执行：
+
+- 设置变量 `current_candidate` = 候选人姓名
+- 设置变量 `current_field` = `fill_plan[i].field_name`
+- 设置变量 `current_selector` = `fill_plan[i].css_selector`
+- 设置变量 `current_value` = `fill_plan[i].value`
+
+根据 `fill_plan[i].action` 类型执行对应操作：
+
+**action = "fill_input"（填写文本输入框）：**
+1. 等待元素 `{current_selector}` 出现（超时 5 秒）
+2. 点击该元素
+3. 全选（Ctrl+A）
+4. 输入 `{current_value}`
+5. 等待 0.3 秒
+
+**action = "select_option"（选择下拉选项）：**
+1. 等待元素 `{current_selector}` 出现（超时 5 秒）
+2. 点击该元素（展开下拉列表）
+3. 在下拉列表中查找文本为 `{current_value}` 的选项
+4. 点击该选项
+5. 等待 0.3 秒
+
+**action = "fill_textarea"（填写多行文本框）：**
+1. 等待元素 `{current_selector}` 出现（超时 5 秒）
+2. 点击该元素
+3. 全选（Ctrl+A）
+4. 输入 `{current_value}`
+5. 等待 0.3 秒
+
+**如果任何步骤失败** → 跳转到"异常处理流程"（第五节）
+
+**3.3 提交表单**
+
+1. 点击按钮 `#btn_submit`
+2. 等待 1 秒
+
+**3.4 处理可能的确认弹窗**
+
+检查页面是否出现元素 `#modal-confirm`（超时 2 秒）：
+- 如果出现 → 检查弹窗文本，如果包含"确认提交"→ 点击按钮 `#btn-modal-confirm` → 等待 1 秒
+- 如果弹窗是其他内容 → 截图 → 跳转到异常处理
+
+**3.5 检查验证错误**
+
+检查页面是否有元素包含 `has-error` 类名：
+- 如果有 → 提取错误文本 → 截图 → 跳转到异常处理
+- 如果没有 → 继续
+
+**3.6 验证录入成功**
+
+检查元素 `#candidate-tbody` 的文本中是否包含 `{current_candidate}`：
+- 如果包含 → 录入成功，继续下一个候选人
+- 如果不包含 → 截图 → 跳转到异常处理
+
+**3.7 处理完所有候选人后**
+
+回到主循环步骤 1，等待新指令。
+
+---
+
+#### 步骤 4：异常修复流程（rpa_fix）
+
+当 `decision_type` 为 `rpa_fix` 时：
+
+1. 提取 `instruction.decision.actions` 数组
+2. 对每条 action，执行：
+   - 如果 `action.new_action` = "fill_input" → 用 `action.new_selector` 定位，填入 `action.new_value`
+   - 如果 `action.new_action` = "select_option" → 用 `action.new_selector` 定位，选择 `action.new_value`
+   - 等待 0.3 秒
+3. 重新从失败步骤继续执行（回到步骤 3 中失败的那一步）
+4. 如果仍然失败 → 再次触发异常处理
+
+---
+
+### 第五部分：全局异常处理
+
+> 这是一个全局配置，任何步骤失败时自动触发，不需要在主流程中每个步骤都写。
+
+**触发条件**：任何步骤执行失败（元素未找到、超时、操作失败）
+
+**异常处理步骤**：
+
+1. **截屏**：
+   - 截取全屏
+   - 文件名格式：`error_{当前时间 yyyyMMdd_HHmmss}.png`
+   - 保存到 `{project_dir}\screenshots\`
+
+2. **抓取页面 HTML**：
+   - 获取元素 `#form-candidate-entry` 的 outerHTML（整个表单区域）
+   - 如果是下拉选项找不到，则抓取 `{current_selector}` 元素的 innerHTML（所有 option）
+   - 截取前 3000 个字符，存入变量 `html_snippet`
+
+3. **组装反馈 JSON**：
+   ```json
+   {
+     "feedback_type": "判断以下类型之一",
+     "task_id": "task_001",
+     "failed_step": "当前失败的步骤编号",
+     "current_candidate": "{current_candidate}",
+     "field_attempted": "{current_field}",
+     "locator_tried": "{current_selector}",
+     "value_attempted": "{current_value}",
+     "page_snapshot": "{html_snippet}",
+     "page_screenshot": "{screenshot_path}",
+     "error_message": "具体的错误描述"
+   }
+   ```
+
+   `feedback_type` 的判断逻辑：
+   - 元素 CSS 选择器找不到 → `element_not_found`
+   - 下拉选项中找不到指定文本 → `option_not_found`
+   - 提交后出现意外弹窗 → `unexpected_modal`
+   - 表单验证失败（有 has-error）→ `validation_error`
+   - 提交后候选人未出现在表格 → `submit_failed`
+   - 页面加载超时 → `page_timeout`
+   - 输入框无法编辑 → `element_not_interactable`
+
+4. **写入反馈文件**：
+   - 将上述 JSON 写入 `{project_dir}\rpa_feedback.json`
+
+5. **等待 Agent 响应**：
+   - 循环执行（最长等待 `{max_wait}` 秒）：
+     - 读取 `{project_dir}\rpa_instructions.json`
+     - 解析 JSON
+     - 比较 `decision_id` 与 `last_decision_id`
+     - 如果不同 → Agent 已响应 → 更新 `last_decision_id` → 退出等待
+     - 如果相同 → 等待 3 秒 → 继续循环
+   - 如果超时 → 写错误日志 → 退出整个流程
+
+6. **执行修复指令**：
+   - 读取新的 `rpa_instructions.json`
+   - 如果 `decision_type` = `rpa_fix` → 按 actions 逐条执行修正
+   - 回到失败步骤重试
+
+---
+
+## 异常类型速查表
+
+| 影刀实际错误 | feedback_type 填什么 |
+|-------------|---------------------|
+| 元素 `#xxx` 等待超时未出现 | `element_not_found` |
+| 下拉框中找不到选项文本 | `option_not_found` |
+| 提交后弹出 `#modal-confirm` | `unexpected_modal` |
+| 提交后页面出现红色错误提示 | `validation_error` |
+| 提交后表格没有新候选人 | `submit_failed` |
+| 页面一直加载中 | `page_timeout` |
+| 输入框灰色不可编辑 | `element_not_interactable` |
+
+---
+
+## 测试用指令
+
+Agent 最终会写入 `rpa_instructions.json`，格式如下（供你了解结构）：
+
+```json
+{
+  "decision_id": "dec_20260713102034",
+  "timestamp": "2026-07-13T02:20:34Z",
+  "decision": {
+    "decision_type": "form_fill",
+    "candidates_to_fill": [
+      {
+        "name": "张三",
+        "fill_plan": [
+          {"field_name": "name",         "css_selector": "#field_name",         "value": "张三",          "action": "fill_input"},
+          {"field_name": "phone",        "css_selector": "#field_phone",        "value": "13800138000",   "action": "fill_input"},
+          {"field_name": "experience",   "css_selector": "#field_experience",   "value": "3-5年",         "action": "select_option"},
+          {"field_name": "position",     "css_selector": "#field_position",     "value": "Python开发",     "action": "select_option"},
+          {"field_name": "skills",       "css_selector": "#field_skills",       "value": "Python, Django", "action": "fill_input"},
+          {"field_name": "match_result", "css_selector": "#field_match_result", "value": "通过初筛",        "action": "select_option"},
+          {"field_name": "notes",        "css_selector": "#field_notes",        "value": "Agent自动录入",   "action": "fill_textarea"}
+        ]
+      }
+    ],
+    "candidates_to_skip": [],
+    "summary": {"total": 1, "to_fill": 1, "to_skip": 0, "to_review": 0}
+  }
+}
+```
+
+---
+
+## 重要提醒
+
+1. 所有网页元素请用 **CSS 选择器** 定位（如 `#field_name`），不要用图像识别
+2. 全局异常处理只需配置一次，覆盖所有步骤，主流程中不需要再写 try-catch
+3. 每填完一个候选人要清空表单再填下一个
+4. `last_decision_id` 的比较是判断"Agent 有没有给新指令"的关键，务必正确实现
+5. HTML 页面的 4 个管理面板开关（可在浏览器中手动切换）会动态改变表单结构，用于测试异常处理回路

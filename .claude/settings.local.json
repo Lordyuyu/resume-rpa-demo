@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(netstat -ano)",
+      "Bash(python agent_commander.py -c \"筛选匹配Python岗位的候选人，经验>=2年，录入到招聘平台\")",
+      "Bash(curl *)",
+      "Bash(python -m http.server 8080)"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+# 环境变量 — 包含 API Key，不要提交到 Git
+.env
+
+# 运行时生成的文件
+resume_data.json
+rpa_instructions.json
+decision_log.json
+rpa_feedback.json

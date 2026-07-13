@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>招聘管理平台 v2.1 — 候选人管理系统</title>
+<style>
+/* ============================================================
+   Reset & Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #1a73e8;
+  --primary-dark: #1557b0;
+  --sidebar-bg: #1e293b;
+  --sidebar-text: #cbd5e1;
+  --sidebar-active: #3b82f6;
+  --bg: #f1f5f9;
+  --card-bg: #ffffff;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+               "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ============================================================
+   Sidebar
+   ============================================================ */
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  display: flex; flex-direction: column;
+  padding: 0;
+  user-select: none;
+}
+
+.sidebar-logo {
+  padding: 20px 20px;
+  font-size: 16px; font-weight: 700; color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  display: flex; align-items: center; gap: 10px;
+}
+
+.sidebar-logo .icon { font-size: 22px; }
+
+.sidebar-nav { flex: 1; padding: 12px 0; }
+
+.sidebar-nav .nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; cursor: pointer;
+  font-size: 14px; color: var(--sidebar-text);
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+}
+
+.sidebar-nav .nav-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+.sidebar-nav .nav-item.active {
+  background: rgba(59,130,246,0.15); color: #fff;
+  border-left-color: var(--sidebar-active);
+}
+
+.sidebar-nav .nav-item .badge {
+  margin-left: auto;
+  background: var(--danger); color: #fff;
+  font-size: 11px; padding: 2px 7px; border-radius: 10px;
+}
+
+.sidebar-footer {
+  padding: 12px 20px; font-size: 12px; color: #64748b;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ============================================================
+   Main Area
+   ============================================================ */
+.main {
+  flex: 1; display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* Top Bar */
+.topbar {
+  height: 52px; min-height: 52px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  box-shadow: var(--shadow);
+  z-index: 10;
+}
+
+.topbar-title { font-size: 16px; font-weight: 600; }
+
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+.topbar-actions .admin-badge {
+  font-size: 12px; padding: 4px 10px; border-radius: 12px;
+  background: #fef3c7; color: #92400e; cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+}
+.topbar-actions .admin-badge:hover { background: #fde68a; }
+.topbar-actions .admin-badge.active { background: #f59e0b; color: #fff; }
+
+.topbar-actions .indicator {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--success);
+  margin-right: 6px;
+}
+
+/* ============================================================
+   Content Area
+   ============================================================ */
+.content { flex: 1; padding: 20px 24px; overflow-y: auto; }
+
+/* Tabs */
+.tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid var(--border); }
+
+.tab-btn {
+  padding: 10px 20px; font-size: 14px; cursor: pointer;
+  border: none; background: none; color: var(--text-secondary);
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* Tab Panels */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ============================================================
+   Cards & Tables
+   ============================================================ */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-header h3 { font-size: 15px; font-weight: 600; }
+
+/* Stats Row */
+.stats-row { display: flex; gap: 16px; margin-bottom: 20px; }
+
+.stat-card {
+  flex: 1; background: var(--card-bg);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px 20px; text-align: center;
+}
+.stat-card .stat-num { font-size: 28px; font-weight: 700; }
+.stat-card .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.stat-card.blue  .stat-num { color: var(--info); }
+.stat-card.green .stat-num { color: var(--success); }
+.stat-card.amber .stat-num { color: var(--warning); }
+.stat-card.red   .stat-num { color: var(--danger); }
+
+/* Table */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+
+thead th {
+  text-align: left; padding: 10px 12px;
+  background: #f8fafc; color: var(--text-secondary);
+  font-weight: 600; font-size: 12px; text-transform: uppercase;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+  /* RPA-friendly: add data-column attribute */
+}
+
+tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+
+tbody tr:hover { background: #f8fafc; }
+
+/* Status Badges */
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 12px;
+  font-size: 12px; font-weight: 500;
+}
+.badge-success { background: #d1fae5; color: #065f46; }
+.badge-warning { background: #fef3c7; color: #92400e; }
+.badge-danger  { background: #fee2e2; color: #991b1b; }
+.badge-info    { background: #dbeafe; color: #1e40af; }
+.badge-gray    { background: #f1f5f9; color: #475569; }
+
+/* ============================================================
+   Forms
+   ============================================================ */
+.form-group { margin-bottom: 16px; }
+
+.form-group label {
+  display: block; font-size: 13px; font-weight: 600;
+  color: var(--text); margin-bottom: 6px;
+}
+
+.form-group label .required { color: var(--danger); margin-left: 2px; }
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%; padding: 8px 12px;
+  font-size: 14px; font-family: inherit;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: #fff; color: var(--text);
+  transition: border-color 0.15s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+}
+
+.form-group .field-error {
+  color: var(--danger); font-size: 12px; margin-top: 4px; display: none;
+}
+
+.form-group.has-error input,
+.form-group.has-error select,
+.form-group.has-error textarea {
+  border-color: var(--danger);
+}
+
+.form-group.has-error .field-error { display: block; }
+
+.form-row { display: flex; gap: 16px; }
+.form-row .form-group { flex: 1; }
+
+.form-actions { display: flex; gap: 12px; margin-top: 20px; }
+
+/* Buttons */
+.btn {
+  padding: 8px 20px; font-size: 14px; font-family: inherit;
+  border: none; border-radius: 6px; cursor: pointer;
+  font-weight: 500; transition: all 0.15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary { background: #e2e8f0; color: var(--text); }
+.btn-secondary:hover { background: #cbd5e1; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+
+/* Field modified indicator */
+.field-modified {
+  position: relative;
+}
+.field-modified label::after {
+  content: " [已修改]";
+  color: var(--warning); font-size: 11px; font-weight: 400;
+}
+.field-modified input,
+.field-modified select {
+  border-color: var(--warning);
+  background: #fffbeb;
+}
+
+/* Extra field (added by admin) */
+.extra-field {
+  padding: 12px;
+  background: #fffbeb;
+  border: 1px dashed var(--warning);
+  border-radius: var(--radius);
+}
+
+/* ============================================================
+   Job Requirement Card
+   ============================================================ */
+.req-card {
+  background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.req-card h4 { font-size: 16px; margin-bottom: 12px; color: #1e40af; }
+
+.req-card .req-row {
+  display: flex; gap: 24px; flex-wrap: wrap;
+}
+.req-card .req-item { min-width: 150px; }
+.req-card .req-item .req-label { font-size: 12px; color: var(--text-secondary); }
+.req-card .req-item .req-value { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+/* ============================================================
+   Operation Log
+   ============================================================ */
+.log-list { max-height: 400px; overflow-y: auto; }
+
+.log-entry {
+  display: flex; gap: 12px; padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.log-entry .log-time { color: var(--text-secondary); white-space: nowrap; min-width: 70px; }
+.log-entry .log-type {
+  min-width: 60px; text-align: center;
+  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px;
+  white-space: nowrap;
+}
+.log-entry .log-type.info  { background: #dbeafe; color: #1e40af; }
+.log-entry .log-type.success { background: #d1fae5; color: #065f46; }
+.log-entry .log-type.error { background: #fee2e2; color: #991b1b; }
+.log-entry .log-type.warn  { background: #fef3c7; color: #92400e; }
+.log-entry .log-msg { flex: 1; }
+
+/* ============================================================
+   Modal / Dialog
+   ============================================================ */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 1000;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+
+.modal-box {
+  background: #fff; border-radius: 12px;
+  padding: 24px; min-width: 360px; max-width: 480px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
+.modal-box h3 { font-size: 16px; margin-bottom: 12px; }
+.modal-box p { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; }
+.modal-box .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ============================================================
+   Toast
+   ============================================================ */
+.toast-container {
+  position: fixed; top: 16px; right: 16px;
+  z-index: 2000; display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  padding: 12px 20px; border-radius: 8px;
+  font-size: 13px; color: #fff; font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  animation: slideIn 0.25s ease;
+  max-width: 380px;
+}
+.toast-success { background: #059669; }
+.toast-error   { background: #dc2626; }
+.toast-warning { background: #d97706; }
+.toast-info    { background: #2563eb; }
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* ============================================================
+   Admin Panel (Slide-out Drawer)
+   ============================================================ */
+.admin-panel {
+  position: fixed; top: 0; right: 0; width: 340px; height: 100%;
+  background: #fff; z-index: 900;
+  box-shadow: -4px 0 20px rgba(0,0,0,0.12);
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  display: flex; flex-direction: column;
+}
+.admin-panel.show { transform: translateX(0); }
+
+.admin-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.admin-panel-header h3 { font-size: 15px; }
+.admin-panel-header .close-btn {
+  background: none; border: none; font-size: 20px; cursor: pointer;
+  color: var(--text-secondary); padding: 4px 8px;
+}
+.admin-panel-body { flex: 1; padding: 16px 20px; overflow-y: auto; }
+
+.admin-control {
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.admin-control:last-child { border-bottom: none; }
+
+.admin-control .ctrl-header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.admin-control .ctrl-label { font-size: 13px; font-weight: 600; }
+.admin-control .ctrl-desc { font-size: 12px; color: var(--text-secondary); margin-top: 4px; margin-bottom: 8px; }
+
+/* Toggle Switch */
+.toggle {
+  position: relative; display: inline-block;
+  width: 44px; height: 24px; min-width: 44px;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle .slider {
+  position: absolute; cursor: pointer;
+  inset: 0; background: #cbd5e1;
+  border-radius: 24px; transition: 0.2s;
+}
+.toggle .slider::before {
+  content: ""; position: absolute;
+  height: 18px; width: 18px; left: 3px; bottom: 3px;
+  background: #fff; border-radius: 50%; transition: 0.2s;
+}
+.toggle input:checked + .slider { background: var(--primary); }
+.toggle input:checked + .slider::before { transform: translateX(20px); }
+
+.admin-panel-footer {
+  padding: 12px 20px; border-top: 1px solid var(--border);
+}
+.admin-panel-footer .btn { width: 100%; }
+
+/* ============================================================
+   Overlay
+   ============================================================ */
+.admin-overlay {
+  display: none;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+  z-index: 899;
+}
+.admin-overlay.show { display: block; }
+
+/* Flash highlight animation for RPA action feedback */
+@keyframes flashHighlight {
+  0%   { background: #fef3c7; }
+  100% { background: transparent; }
+}
+.flash-highlight { animation: flashHighlight 1.5s ease-out; }
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 40px 20px; color: var(--text-secondary);
+}
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     Sidebar
+     ============================================================ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span class="icon">🏢</span> 招聘管理平台
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" data-tab="tab-candidates">
+      📋 候选人库 <span class="badge" id="candidate-count">3</span>
+    </div>
+    <div class="nav-item" data-tab="tab-entry">
+      ➕ 录入候选人
+    </div>
+    <div class="nav-item" data-tab="tab-requirements">
+      📌 岗位需求
+    </div>
+    <div class="nav-item" data-tab="tab-logs">
+      📝 操作日志
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    当前用户: admin | v2.1
+  </div>
+</aside>
+
+<!-- ============================================================
+     Main Area
+     ============================================================ -->
+<div class="main">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <span class="topbar-title" id="current-page-title">候选人库</span>
+    <div class="topbar-actions">
+      <span style="font-size:12px;color:var(--text-secondary);">
+        <span class="indicator"></span>系统运行中
+      </span>
+      <button class="admin-badge" id="btn-admin-toggle" title="打开管理面板">
+        ⚙ 管理面板
+      </button>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- =============================================
+         Tab 1: 候选人库
+         ============================================= -->
+    <div class="tab-panel active" id="tab-candidates">
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card blue">
+          <div class="stat-num" id="stat-total">3</div>
+          <div class="stat-label">候选人总数</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-num" id="stat-passed">1</div>
+          <div class="stat-label">通过初筛</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-num" id="stat-pending">2</div>
+          <div class="stat-label">待筛选</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-num" id="stat-rejected">0</div>
+          <div class="stat-label">已淘汰</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <div class="card-header">
+          <h3>候选人列表</h3>
+          <div>
+            <input type="text" id="table-search" placeholder="🔍 搜索候选人..."
+                   style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:200px;">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="candidate-table">
+            <thead>
+              <tr>
+                <th data-column="id">序号</th>
+                <th data-column="name">姓名</th>
+                <th data-column="phone">手机号</th>
+                <th data-column="experience">工作年限</th>
+                <th data-column="skills">技能</th>
+                <th data-column="position">匹配岗位</th>
+                <th data-column="match_result">匹配结果</th>
+                <th data-column="source">来源</th>
+                <th data-column="time">录入时间</th>
+                <th data-column="actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="candidate-tbody">
+              <!-- JS populated -->
+            </tbody>
+          </table>
+        </div>
+        <div id="table-empty" class="empty-state" style="display:none;">
+          <div class="empty-icon">📭</div>
+          <p>暂无候选人数据</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Tab 2: 录入候选人 (RPA 操作的核心表单)
+         ============================================= -->
+    <div class="tab-panel" id="tab-entry">
+      <div class="card" style="max-width: 700px;">
+        <div class="card-header">
+          <h3>📝 候选人信息录入</h3>
+          <span style="font-size:12px;color:var(--text-secondary);">
+            表单ID: form-candidate-entry
+          </span>
+        </div>
+
+        <form id="form-candidate-entry" novalidate>
+          <!-- 姓名 -->
+          <div class="form-group" id="group-name">
+            <label for="field_name">姓名 <span class="required">*</span></label>
+            <input type="text" id="field_name" name="name"
+                   placeholder="请输入候选人姓名"
+                   data-field="name" data-required="true"
+                   autocomplete="off">
+            <div class="field-error">请输入姓名</div>
+          </div>
+
+          <!-- 手机号 -->
+          <div class="form-group" id="group-phone">
+            <label for="field_phone">手机号 <span class="required">*</span></label>
+            <input type="text" id="field_phone" name="phone"
+                   placeholder="请输入手机号"
+                   data-field="phone" data-required="true"
+                   autocomplete="off">
+            <div class="field-error">请输入有效的手机号</div>
+          </div>
+
+          <div class="form-row">
+            <!-- 工作年限 — Admin可修改此字段 -->
+            <div class="form-group" id="group-experience">
+              <label for="field_experience">工作年限 <span class="required">*</span></label>
+              <select id="field_experience" name="experience"
+                      data-field="experience" data-required="true">
+                <option value="">请选择工作年限</option>
+                <option value="应届生">应届生</option>
+                <option value="1年以下">1年以下</option>
+                <option value="1-3年">1-3年</option>
+                <option value="3-5年">3-5年</option>
+                <option value="5-10年">5-10年</option>
+                <option value="10年以上">10年以上</option>
+              </select>
+              <div class="field-error">请选择工作年限</div>
+            </div>
+
+            <!-- 匹配岗位 -->
+            <div class="form-group" id="group-position">
+              <label for="field_position">匹配岗位 <span class="required">*</span></label>
+              <select id="field_position" name="position"
+                      data-field="position" data-required="true">
+                <option value="">请选择匹配岗位</option>
+                <option value="Python开发">Python开发</option>
+                <option value="Java开发">Java开发</option>
+                <option value="前端开发">前端开发</option>
+                <option value="数据分析">数据分析</option>
+                <option value="产品经理">产品经理</option>
+                <option value="其他">其他</option>
+              </select>
+              <div class="field-error">请选择匹配岗位</div>
+            </div>
+          </div>
+
+          <!-- 技能 -->
+          <div class="form-group" id="group-skills">
+            <label for="field_skills">技能标签</label>
+            <input type="text" id="field_skills" name="skills"
+                   placeholder="多个技能用逗号分隔，如: Python, SQL, Docker"
+                   data-field="skills" data-required="false"
+                   autocomplete="off">
+            <div class="field-error">请输入技能</div>
+          </div>
+
+          <!-- 匹配结果 — Admin可修改下拉选项 -->
+          <div class="form-group" id="group-match_result">
+            <label for="field_match_result">匹配结果 <span class="required">*</span></label>
+            <select id="field_match_result" name="match_result"
+                    data-field="match_result" data-required="true">
+              <option value="">请选择匹配结果</option>
+              <option value="通过初筛">通过初筛</option>
+              <option value="待面试">待面试</option>
+              <option value="技能不符">技能不符</option>
+              <option value="经验不足">经验不足</option>
+              <option value="重复投递">重复投递</option>
+              <option value="其他">其他</option>
+            </select>
+            <div class="field-error">请选择匹配结果</div>
+          </div>
+
+          <!-- 备注 -->
+          <div class="form-group" id="group-notes">
+            <label for="field_notes">备注</label>
+            <textarea id="field_notes" name="notes" rows="3"
+                      placeholder="选填：补充说明"
+                      data-field="notes" data-required="false"></textarea>
+          </div>
+
+          <!-- Extra field container (admin can inject fields here) -->
+          <div id="extra-fields-container"></div>
+
+          <!-- Actions -->
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn_submit">
+              ✅ 提交候选人
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn_clear">
+              🔄 清空表单
+            </button>
+            <span id="form-status" style="font-size:12px;color:var(--text-secondary);align-self:center;"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Tab 3: 岗位需求
+         ============================================= -->
+    <div class="tab-panel" id="tab-requirements">
+      <div class="req-card" style="max-width: 700px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <h4>📌 当前招聘岗位</h4>
+          <span style="font-size:11px;color:var(--text-secondary);">更新时间: 2026-07-13</span>
+        </div>
+        <div class="req-row" style="margin-top:16px;">
+          <div class="req-item">
+            <div class="req-label">岗位名称</div>
+            <div class="req-value" id="req-title">Python 开发工程师</div>
+          </div>
+          <div class="req-item">
+            <div class="req-label">最低经验要求</div>
+            <div class="req-value" id="req-experience">2 年</div>
+          </div>
+          <div class="req-item">
+            <div class="req-label">必备技能</div>
+            <div class="req-value" id="req-skills">Python, SQL, Linux</div>
+          </div>
+          <div class="req-item">
+            <div class="req-label">学历要求</div>
+            <div class="req-value" id="req-degree">本科及以上</div>
+          </div>
+          <div class="req-item">
+            <div class="req-label">招聘人数</div>
+            <div class="req-value" id="req-count">2 人</div>
+          </div>
+          <div class="req-item">
+            <div class="req-label">状态</div>
+            <div class="req-value" style="color:#059669;">🟢 招聘中</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="max-width: 700px;">
+        <h3 style="margin-bottom:12px;">筛选规则 (Agent 决策参考)</h3>
+        <ul style="font-size:14px;color:var(--text-secondary);line-height:2;padding-left:20px;">
+          <li>经验年限 ≥ 岗位最低要求</li>
+          <li>技能至少覆盖一项必备技能</li>
+          <li>应届生如技能匹配可标注"待面试"</li>
+          <li>重复投递自动标记并跳过</li>
+          <li>信息不完整标记为"待确认"</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Tab 4: 操作日志
+         ============================================= -->
+    <div class="tab-panel" id="tab-logs">
+      <div class="card" style="max-width: 700px;">
+        <div class="card-header">
+          <h3>操作日志</h3>
+          <button class="btn btn-sm btn-secondary" id="btn-clear-logs">清空日志</button>
+        </div>
+        <div class="log-list" id="log-list">
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <p>暂无操作记录</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ============================================================
+     Admin Panel (Slide-out Drawer)
+     ============================================================ -->
+<div class="admin-overlay" id="admin-overlay"></div>
+<div class="admin-panel" id="admin-panel">
+  <div class="admin-panel-header">
+    <h3>⚙ 管理面板</h3>
+    <button class="close-btn" id="btn-admin-close">✕</button>
+  </div>
+  <div class="admin-panel-body">
+
+    <!-- Control 1: Rename Field -->
+    <div class="admin-control">
+      <div class="ctrl-header">
+        <span class="ctrl-label">🔄 重命名字段</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-rename-field">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="ctrl-desc">
+        将"工作年限"的 label 和 name 改为"工作经验" (work_experience)。<br>
+        模拟: 平台管理员修改了表单字段名。
+      </div>
+    </div>
+
+    <!-- Control 2: Change Dropdown Options -->
+    <div class="admin-control">
+      <div class="ctrl-header">
+        <span class="ctrl-label">🔄 修改下拉选项</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-dropdown-options">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="ctrl-desc">
+        修改"匹配结果"下拉选项，增加"AI初筛通过"、"AI初筛未通过"，移除"通过初筛"。<br>
+        模拟: 平台更新了筛选流程。
+      </div>
+    </div>
+
+    <!-- Control 3: Enable Confirmation Modal -->
+    <div class="admin-control">
+      <div class="ctrl-header">
+        <span class="ctrl-label">🔄 启用提交确认弹窗</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-modal">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="ctrl-desc">
+        提交表单时弹出确认对话框"确认提交此候选人信息？"。<br>
+        模拟: 平台新增了二次确认功能。
+      </div>
+    </div>
+
+    <!-- Control 4: Add Required Field -->
+    <div class="admin-control">
+      <div class="ctrl-header">
+        <span class="ctrl-label">🔄 添加必填字段"学历"</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-extra-field">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="ctrl-desc">
+        在表单中动态插入新的必填字段"学历"（下拉选择）。<br>
+        模拟: 公司要求新增学历信息。
+      </div>
+    </div>
+
+  </div>
+  <div class="admin-panel-footer">
+    <button class="btn btn-secondary" id="btn-admin-reset">↺ 恢复全部默认设置</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     Confirmation Modal
+     ============================================================ -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal-box">
+    <h3>⚠ 确认提交</h3>
+    <p id="modal-confirm-msg">确认提交此候选人信息？</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btn-modal-cancel">取消</button>
+      <button class="btn btn-primary" id="btn-modal-confirm">确认提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     Toast Container
+     ============================================================ -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ============================================================
+     JavaScript
+     ============================================================ -->
+<script>
+// =========================================================================
+// State
+// =========================================================================
+const state = {
+  // Admin toggles
+  fieldRenamed: false,
+  dropdownChanged: false,
+  modalEnabled: false,
+  extraFieldAdded: false,
+
+  // Pending form submit (when modal is shown)
+  pendingSubmit: null,
+
+  // Candidate data (in-memory)
+  candidates: [
+    {
+      id: 1,
+      name: "张三",
+      phone: "13800138001",
+      experience: "3-5年",
+      skills: "Python, Django, SQL",
+      position: "Python开发",
+      match_result: "通过初筛",
+      source: "RPA录入",
+      time: "2026-07-12 14:30:00"
+    },
+    {
+      id: 2,
+      name: "李四",
+      phone: "13900139002",
+      experience: "1-3年",
+      skills: "Java, Spring, MySQL",
+      position: "Java开发",
+      match_result: "待筛选",
+      source: "手动录入",
+      time: "2026-07-12 15:00:00"
+    },
+    {
+      id: 3,
+      name: "王五",
+      phone: "13700137003",
+      experience: "应届生",
+      skills: "Python, 机器学习, NLP",
+      position: "Python开发",
+      match_result: "待筛选",
+      source: "手动录入",
+      time: "2026-07-12 16:00:00"
+    }
+  ],
+  nextId: 4
+};
+
+// =========================================================================
+// DOM Helpers
+// =========================================================================
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+// =========================================================================
+// Tabs
+// =========================================================================
+function switchTab(tabName) {
+  $$('.tab-panel').forEach(p => p.classList.remove('active'));
+  $$('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const panel = document.getElementById('tab-' + tabName);
+  if (panel) panel.classList.add('active');
+
+  const navItem = document.querySelector(`.nav-item[data-tab="tab-${tabName}"]`);
+  if (navItem) navItem.classList.add('active');
+
+  const titles = {
+    candidates: '候选人库',
+    entry: '录入候选人',
+    requirements: '岗位需求',
+    logs: '操作日志'
+  };
+  $('#current-page-title').textContent = titles[tabName] || tabName;
+}
+
+$$('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const tabId = item.dataset.tab.replace('tab-', '');
+    switchTab(tabId);
+  });
+});
+
+// =========================================================================
+// Table Rendering
+// =========================================================================
+function updateStats() {
+  const total = state.candidates.length;
+  const passed = state.candidates.filter(c => c.match_result === '通过初筛' || c.match_result === 'AI初筛通过').length;
+  const rejected = state.candidates.filter(c =>
+    ['技能不符', '经验不足', '重复投递', 'AI初筛未通过'].includes(c.match_result)
+  ).length;
+  const pending = total - passed - rejected;
+
+  $('#stat-total').textContent = total;
+  $('#stat-passed').textContent = passed;
+  $('#stat-pending').textContent = pending;
+  $('#stat-rejected').textContent = rejected;
+  $('#candidate-count').textContent = total;
+}
+
+function renderTable(filterText = '') {
+  const tbody = $('#candidate-tbody');
+  const empty = $('#table-empty');
+
+  let filtered = state.candidates;
+  if (filterText) {
+    const lower = filterText.toLowerCase();
+    filtered = state.candidates.filter(c =>
+      c.name.toLowerCase().includes(lower) ||
+      c.phone.includes(lower) ||
+      c.skills.toLowerCase().includes(lower) ||
+      c.position.toLowerCase().includes(lower)
+    );
+  }
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    const badgeClass = (result) => {
+      if (result.includes('通过')) return 'badge-success';
+      if (result.includes('不符') || result.includes('不足') || result.includes('重复') || result.includes('未通过')) return 'badge-danger';
+      if (result.includes('面试')) return 'badge-info';
+      return 'badge-gray';
+    };
+    tbody.innerHTML = filtered.map(c => `
+      <tr data-candidate-id="${c.id}">
+        <td>${c.id}</td>
+        <td>${c.name}</td>
+        <td>${c.phone}</td>
+        <td>${c.experience}</td>
+        <td>${c.skills}</td>
+        <td>${c.position}</td>
+        <td><span class="badge ${badgeClass(c.match_result)}">${c.match_result}</span></td>
+        <td>${c.source}</td>
+        <td>${c.time}</td>
+        <td>
+          <button class="btn btn-sm btn-danger" onclick="deleteCandidate(${c.id})">删除</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  updateStats();
+}
+
+function deleteCandidate(id) {
+  state.candidates = state.candidates.filter(c => c.id !== id);
+  renderTable($('#table-search')?.value || '');
+  addLog('info', `删除候选人 #${id}`);
+}
+
+// Search
+$('#table-search')?.addEventListener('input', (e) => {
+  renderTable(e.target.value);
+});
+
+// =========================================================================
+// Form Submission
+// =========================================================================
+function getFormData() {
+  return {
+    name: $('#field_name').value.trim(),
+    phone: $('#field_phone').value.trim(),
+    experience: $('#field_experience').value,
+    skills: $('#field_skills').value.trim(),
+    position: $('#field_position').value,
+    match_result: $('#field_match_result').value,
+    notes: $('#field_notes').value.trim(),
+  };
+}
+
+function validateForm(data) {
+  const errors = [];
+  // Clear previous errors
+  $$('.form-group').forEach(g => g.classList.remove('has-error'));
+
+  if (!data.name) {
+    $('#group-name').classList.add('has-error');
+    errors.push('姓名不能为空');
+  }
+  if (!data.phone || !/^\d{11}$/.test(data.phone.replace(/\s/g, ''))) {
+    $('#group-phone').classList.add('has-error');
+    errors.push('手机号格式不正确');
+  }
+  if (!data.experience) {
+    $('#group-experience').classList.add('has-error');
+    errors.push('请选择工作年限');
+  }
+  if (!data.position) {
+    $('#group-position').classList.add('has-error');
+    errors.push('请选择匹配岗位');
+  }
+  if (!data.match_result) {
+    $('#group-match_result').classList.add('has-error');
+    errors.push('请选择匹配结果');
+  }
+
+  // Check extra required field (degree)
+  if (state.extraFieldAdded) {
+    const degreeField = $('#field_degree');
+    if (degreeField && !degreeField.value) {
+      const group = $('#group-degree');
+      if (group) group.classList.add('has-error');
+      errors.push('请选择学历');
+    }
+  }
+
+  return errors;
+}
+
+function resetForm() {
+  $('#form-candidate-entry').reset();
+  $$('#form-candidate-entry .form-group').forEach(g => g.classList.remove('has-error'));
+  $('#form-status').textContent = '';
+}
+
+function submitForm(silent = false) {
+  const data = getFormData();
+  const errors = validateForm(data);
+
+  if (errors.length > 0) {
+    if (!silent) {
+      showToast('error', `表单验证失败: ${errors.join('; ')}`);
+      addLog('error', `表单验证失败: ${errors.join('; ')}`);
+    }
+    return false;
+  }
+
+  // Check duplicate name
+  const duplicate = state.candidates.find(c => c.name === data.name);
+  if (duplicate && !silent) {
+    addLog('warn', `检测到疑似重复: ${data.name} 已存在于候选人库 (#${duplicate.id})`);
+  }
+
+  // Add candidate
+  const candidate = {
+    id: state.nextId++,
+    name: data.name,
+    phone: data.phone,
+    experience: data.experience,
+    skills: data.skills,
+    position: data.position,
+    match_result: data.match_result,
+    source: 'RPA录入',
+    time: new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-'),
+  };
+
+  state.candidates.unshift(candidate);
+  renderTable($('#table-search')?.value || '');
+  resetForm();
+  showToast('success', `✅ 候选人 ${data.name} 录入成功`);
+  addLog('success', `录入候选人: ${data.name} | ${data.position} | ${data.match_result}`);
+
+  // Highlight the new row briefly
+  setTimeout(() => {
+    const row = document.querySelector(`tr[data-candidate-id="${candidate.id}"]`);
+    if (row) row.classList.add('flash-highlight');
+  }, 100);
+
+  return true;
+}
+
+// Form submit handler
+$('#form-candidate-entry')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  if (state.modalEnabled) {
+    // Show confirmation modal
+    const data = getFormData();
+    const errors = validateForm(data);
+    if (errors.length > 0) {
+      showToast('error', `表单验证失败: ${errors.join('; ')}`);
+      addLog('error', `表单验证失败: ${errors.join('; ')}`);
+      return;
+    }
+    state.pendingSubmit = data;
+    $('#modal-confirm-msg').textContent = `确认提交候选人「${data.name}」的信息？`;
+    $('#modal-confirm').classList.add('show');
+    addLog('info', '提交确认弹窗已弹出，等待确认');
+  } else {
+    submitForm();
+  }
+});
+
+$('#btn_clear')?.addEventListener('click', () => {
+  resetForm();
+  $('#form-status').textContent = '表单已清空';
+  setTimeout(() => { $('#form-status').textContent = ''; }, 2000);
+});
+
+// Modal handlers
+$('#btn-modal-cancel')?.addEventListener('click', () => {
+  $('#modal-confirm').classList.remove('show');
+  state.pendingSubmit = null;
+  addLog('info', '用户取消了提交确认');
+});
+
+$('#btn-modal-confirm')?.addEventListener('click', () => {
+  $('#modal-confirm').classList.remove('show');
+  state.pendingSubmit = null;
+  submitForm(true);
+  addLog('success', '用户确认提交');
+});
+
+// Close modal on overlay click
+$('#modal-confirm')?.addEventListener('click', (e) => {
+  if (e.target === $('#modal-confirm')) {
+    $('#modal-confirm').classList.remove('show');
+    state.pendingSubmit = null;
+  }
+});
+
+// =========================================================================
+// Admin Panel
+// =========================================================================
+function openAdminPanel() {
+  $('#admin-panel').classList.add('show');
+  $('#admin-overlay').classList.add('show');
+  $('#btn-admin-toggle').classList.add('active');
+}
+
+function closeAdminPanel() {
+  $('#admin-panel').classList.remove('show');
+  $('#admin-overlay').classList.remove('show');
+  $('#btn-admin-toggle').classList.remove('active');
+}
+
+$('#btn-admin-toggle')?.addEventListener('click', openAdminPanel);
+$('#btn-admin-close')?.addEventListener('click', closeAdminPanel);
+$('#admin-overlay')?.addEventListener('click', closeAdminPanel);
+
+// --- Control 1: Rename Field ---
+$('#toggle-rename-field')?.addEventListener('change', (e) => {
+  state.fieldRenamed = e.target.checked;
+  const group = $('#group-experience');
+  const label = group.querySelector('label');
+  const select = $('#field_experience');
+
+  if (state.fieldRenamed) {
+    // Change label
+    label.innerHTML = '工作经验 <span class="required">*</span>';
+    // Change name attribute
+    select.setAttribute('name', 'work_experience');
+    select.setAttribute('data-field', 'work_experience');
+    // Add visual indicator
+    group.classList.add('field-modified');
+    addLog('warn', '[管理] 字段已重命名: "工作年限" → "工作经验" (name: experience → work_experience)');
+    showToast('warning', '⚠ 表单字段已变更: 工作年限 → 工作经验');
+  } else {
+    // Restore
+    label.innerHTML = '工作年限 <span class="required">*</span>';
+    select.setAttribute('name', 'experience');
+    select.setAttribute('data-field', 'experience');
+    group.classList.remove('field-modified');
+    addLog('info', '[管理] 字段名已恢复: "工作经验" → "工作年限"');
+    showToast('info', '字段名已恢复默认');
+  }
+});
+
+// --- Control 2: Change Dropdown Options ---
+$('#toggle-dropdown-options')?.addEventListener('change', (e) => {
+  state.dropdownChanged = e.target.checked;
+  const select = $('#field_match_result');
+
+  if (state.dropdownChanged) {
+    select.innerHTML = `
+      <option value="">请选择匹配结果</option>
+      <option value="AI初筛通过">AI初筛通过</option>
+      <option value="AI初筛未通过">AI初筛未通过</option>
+      <option value="待面试">待面试</option>
+      <option value="技能不符">技能不符</option>
+      <option value="经验不足">经验不足</option>
+      <option value="重复投递">重复投递</option>
+      <option value="信息不完整">信息不完整</option>
+    `;
+    select.parentElement.classList.add('field-modified');
+    addLog('warn', '[管理] 下拉选项已修改: 新增"AI初筛通过/AI初筛未通过/信息不完整"，移除"通过初筛/其他"');
+    showToast('warning', '⚠ 匹配结果下拉选项已变更');
+  } else {
+    select.innerHTML = `
+      <option value="">请选择匹配结果</option>
+      <option value="通过初筛">通过初筛</option>
+      <option value="待面试">待面试</option>
+      <option value="技能不符">技能不符</option>
+      <option value="经验不足">经验不足</option>
+      <option value="重复投递">重复投递</option>
+      <option value="其他">其他</option>
+    `;
+    select.parentElement.classList.remove('field-modified');
+    addLog('info', '[管理] 下拉选项已恢复默认');
+    showToast('info', '下拉选项已恢复默认');
+  }
+});
+
+// --- Control 3: Enable Modal ---
+$('#toggle-modal')?.addEventListener('change', (e) => {
+  state.modalEnabled = e.target.checked;
+  if (state.modalEnabled) {
+    addLog('warn', '[管理] 提交确认弹窗已启用');
+    showToast('warning', '⚠ 提交确认弹窗已启用');
+  } else {
+    addLog('info', '[管理] 提交确认弹窗已禁用');
+    showToast('info', '提交确认弹窗已禁用');
+  }
+});
+
+// --- Control 4: Add Required Field ---
+$('#toggle-extra-field')?.addEventListener('change', (e) => {
+  state.extraFieldAdded = e.target.checked;
+  const container = $('#extra-fields-container');
+
+  if (state.extraFieldAdded) {
+    container.innerHTML = `
+      <div class="form-group extra-field has-error" id="group-degree">
+        <label for="field_degree">学历 <span class="required">*</span></label>
+        <select id="field_degree" name="degree"
+                data-field="degree" data-required="true">
+          <option value="">请选择学历</option>
+          <option value="高中及以下">高中及以下</option>
+          <option value="大专">大专</option>
+          <option value="本科">本科</option>
+          <option value="硕士">硕士</option>
+          <option value="博士">博士</option>
+        </select>
+        <div class="field-error">请选择学历</div>
+        <div style="font-size:11px;color:var(--warning);margin-top:4px;">
+          ⚡ 此字段为管理员动态添加，Agent/RPA 的原始指令中未包含此字段
+        </div>
+      </div>
+    `;
+    addLog('warn', '[管理] 新增必填字段: 学历 (degree)');
+    showToast('warning', '⚠ 表单新增必填字段: 学历');
+  } else {
+    container.innerHTML = '';
+    addLog('info', '[管理] 额外字段"学历"已移除');
+    showToast('info', '额外字段已移除');
+  }
+});
+
+// --- Reset ---
+$('#btn-admin-reset')?.addEventListener('click', () => {
+  // Reset all toggles
+  ['toggle-rename-field', 'toggle-dropdown-options', 'toggle-modal', 'toggle-extra-field'].forEach(id => {
+    const toggle = $('#' + id);
+    if (toggle && toggle.checked) {
+      toggle.checked = false;
+      toggle.dispatchEvent(new Event('change'));
+    }
+  });
+  state.fieldRenamed = false;
+  state.dropdownChanged = false;
+  state.modalEnabled = false;
+  state.extraFieldAdded = false;
+
+  // Clear visual indicators
+  $$('.field-modified').forEach(el => el.classList.remove('field-modified'));
+  $('#extra-fields-container').innerHTML = '';
+
+  closeAdminPanel();
+  addLog('info', '[管理] 全部设置已恢复默认');
+  showToast('success', '✅ 全部设置已恢复默认');
+});
+
+// =========================================================================
+// Toast
+// =========================================================================
+function showToast(type, message) {
+  const container = $('#toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+// =========================================================================
+// Operation Log
+// =========================================================================
+function addLog(type, message) {
+  const now = new Date();
+  const time = now.toLocaleTimeString('zh-CN', { hour12: false });
+  const logList = $('#log-list');
+
+  // Remove empty state if present
+  const empty = logList.querySelector('.empty-state');
+  if (empty) empty.remove();
+
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `
+    <span class="log-time">${time}</span>
+    <span class="log-type ${type}">${type.toUpperCase()}</span>
+    <span class="log-msg">${message}</span>
+  `;
+  logList.insertBefore(entry, logList.firstChild);
+
+  // Keep max 100 entries
+  while (logList.children.length > 100) {
+    logList.lastChild.remove();
+  }
+}
+
+$('#btn-clear-logs')?.addEventListener('click', () => {
+  $('#log-list').innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>暂无操作记录</p></div>';
+  showToast('info', '操作日志已清空');
+});
+
+// =========================================================================
+// Keyboard shortcuts
+// =========================================================================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if ($('#admin-panel').classList.contains('show')) closeAdminPanel();
+    if ($('#modal-confirm').classList.contains('show')) {
+      $('#modal-confirm').classList.remove('show');
+      state.pendingSubmit = null;
+    }
+  }
+});
+
+// =========================================================================
+// Initialization
+// =========================================================================
+function init() {
+  renderTable();
+  addLog('info', '招聘管理平台 v2.1 已启动');
+  addLog('info', `当前岗位: Python开发工程师 (经验≥2年, Python/SQL/Linux)`);
+  addLog('info', `候选人库含 ${state.candidates.length} 条记录`);
+  console.log('招聘管理平台 v2.1 已就绪');
+  console.log('可用管理面板模拟平台变更: 点击右上角 [⚙ 管理面板]');
+  console.log('表单元素ID列表:');
+  console.log('  #field_name, #field_phone, #field_experience, #field_skills');
+  console.log('  #field_position, #field_match_result, #field_notes');
+  console.log('  #btn_submit, #btn_clear');
+}
+
+init();
+</script>
+
+</body>
+</html>
